@@ -1,0 +1,8 @@
+.claude
+.mcp.json
+.env*
+*.p8
+tokens.json
+dist
+VERCEL_DEPLOYMENT_PLAN.md
+screen_shot.png

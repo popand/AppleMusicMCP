@@ -52,13 +52,22 @@ async function handleMcpRequest(request: Request): Promise<Response> {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }
 
-  // Bearer token auth
+  // The transport is stateless (a new one per request), so it never sends server-initiated
+  // messages. Answering GET with a stream left it open until the 60 s function timeout, and
+  // clients reconnected straight away, keeping an instance alive (and billed) all day.
+  // The MCP spec lets a server without a standalone SSE stream answer GET with 405.
+  if (request.method === "GET") {
+    return new Response("Method Not Allowed", {
+      status: 405,
+      headers: { ...CORS_HEADERS, Allow: "POST, DELETE, OPTIONS" },
+    });
+  }
+
+  // Bearer token auth. Fails closed: with no MCP_API_KEY configured, nobody gets in, since the
+  // server would otherwise act with the owner's Music User Token for any caller.
   const apiKey = process.env.MCP_API_KEY;
-  if (apiKey) {
-    const authHeader = request.headers.get("Authorization");
-    if (authHeader !== `Bearer ${apiKey}`) {
-      return new Response("Unauthorized", { status: 401, headers: CORS_HEADERS });
-    }
+  if (!apiKey || request.headers.get("Authorization") !== `Bearer ${apiKey}`) {
+    return new Response("Unauthorized", { status: 401, headers: CORS_HEADERS });
   }
 
   const config = loadVercelConfig();

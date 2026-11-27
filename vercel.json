@@ -1,9 +1,12 @@
 {
   "buildCommand": "npm run vercel-build",
-  "outputDirectory": ".",
+  "outputDirectory": "public",
   "functions": {
     "api/mcp.ts": {
       "maxDuration": 60
+    },
+    "api/auth.ts": {
+      "includeFiles": "public/auth.html"
     }
   },
   "rewrites": [
